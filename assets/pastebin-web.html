@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevHut · Local PasteBin</title>
+<style>
+  :root {
+    --bg: #09090b; --bg-card: #18181b; --bg-input: #27272a; --bg-hover: #2d2d30;
+    --border: #3f3f46; --border-light: #52525b;
+    --text: #e4e4e7; --text-muted: #a1a1aa; --text-dim: #71717a;
+    --blue: #3b82f6; --blue-hover: #2563eb; --blue-light: #60a5fa;
+    --green: #22c55e; --red: #ef4444; --red-hover: #dc2626;
+    --radius: 10px; --radius-sm: 6px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--bg-card); border-bottom: 1px solid var(--border);
+    padding: 16px 24px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-icon { font-size: 1.5rem; }
+  .header h1 { font-size: 1.125rem; font-weight: 700; }
+  .header-user { font-size: 0.8rem; color: var(--text-muted); }
+  .header-user strong { color: var(--text); }
+  .header-user .change-btn {
+    color: var(--blue-light); background: none; border: none; cursor: pointer;
+    font-size: 0.75rem; margin-left: 6px; text-decoration: underline;
+  }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 600;
+    background: rgba(34,197,94,0.15); color: #4ade80;
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+  /* ── Main ── */
+  .main { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+
+  /* ── Compose ── */
+  .compose {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 24px;
+  }
+  .compose textarea {
+    width: 100%; background: var(--bg-input); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 12px; font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 0.85rem; resize: vertical; min-height: 100px; outline: none;
+    transition: border-color 0.15s;
+  }
+  .compose textarea:focus { border-color: var(--blue); }
+  .compose textarea::placeholder { color: var(--text-dim); }
+  .compose-footer { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .btn {
+    padding: 8px 18px; border-radius: var(--radius-sm); border: none;
+    font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: var(--blue-hover); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Paste list ── */
+  .paste-count { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 12px; }
+
+  .paste {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 10px; transition: border-color 0.15s;
+  }
+  .paste:hover { border-color: var(--border-light); }
+  .paste-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+  }
+  .paste-user { font-size: 0.8rem; font-weight: 600; color: var(--blue-light); }
+  .paste-time { font-size: 0.7rem; color: var(--text-dim); }
+  .paste-content {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 0.825rem; color: var(--text-muted); white-space: pre-wrap;
+    word-break: break-word; line-height: 1.6;
+    background: var(--bg); border-radius: var(--radius-sm);
+    padding: 12px; max-height: 300px; overflow-y: auto;
+  }
+  .paste-actions { margin-top: 10px; display: flex; gap: 8px; }
+  .btn-sm {
+    padding: 4px 10px; font-size: 0.7rem; border-radius: 4px; border: none;
+    cursor: pointer; font-weight: 500; transition: all 0.15s;
+  }
+  .btn-copy { background: var(--bg-input); color: var(--text-muted); }
+  .btn-copy:hover { background: var(--bg-hover); color: var(--text); }
+  .btn-delete { background: rgba(239,68,68,0.15); color: var(--red); }
+  .btn-delete:hover { background: rgba(239,68,68,0.25); }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; padding: 64px 16px; }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty h2 { font-size: 1.1rem; color: var(--text-muted); margin-bottom: 4px; }
+  .empty p { font-size: 0.85rem; color: var(--text-dim); }
+
+  /* ── Username prompt ── */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex;
+    align-items: center; justify-content: center; z-index: 100;
+    backdrop-filter: blur(4px);
+  }
+  .prompt-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 32px; width: 380px; max-width: 90vw; text-align: center;
+  }
+  .prompt-card .icon { font-size: 2.5rem; margin-bottom: 12px; }
+  .prompt-card h2 { font-size: 1.125rem; margin-bottom: 4px; }
+  .prompt-card p { font-size: 0.825rem; color: var(--text-muted); margin-bottom: 20px; }
+  .prompt-card input {
+    width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text); font-size: 0.9rem; outline: none;
+    text-align: center; margin-bottom: 16px;
+  }
+  .prompt-card input:focus { border-color: var(--blue); }
+  .prompt-card .btn { width: 100%; padding: 10px; font-size: 0.9rem; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 16px; font-size: 0.8rem; color: var(--text-muted);
+    opacity: 0; transform: translateY(10px); transition: all 0.3s; z-index: 50;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <span class="header-icon">📋</span>
+    <div>
+      <h1>Local PasteBin</h1>
+      <div class="header-user" id="userInfo" style="display:none">
+        Signed in as <strong id="displayName"></strong>
+        <button class="change-btn" onclick="changeUsername()">Change</button>
+      </div>
+    </div>
+  </div>
+  <div class="status-badge" id="statusBadge">
+    <span class="status-dot"></span>
+    <span id="statusText">Connected</span>
+  </div>
+</div>
+
+<div class="main">
+  <div class="compose" id="composeBox" style="display:none">
+    <textarea id="pasteInput" placeholder="Paste or type something to share..." rows="4"></textarea>
+    <div class="compose-footer">
+      <button class="btn btn-primary" id="submitBtn" onclick="createPaste()">Share Note</button>
+    </div>
+  </div>
+
+  <div id="pasteCount" class="paste-count"></div>
+  <div id="pasteList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Username Prompt -->
+<div class="overlay" id="usernameOverlay">
+  <div class="prompt-card">
+    <div class="icon">👤</div>
+    <h2>Welcome to PasteBin</h2>
+    <p>Choose a username to identify your notes on the network</p>
+    <input type="text" id="usernameInput" placeholder="Enter a username..." maxlength="24"
+      onkeydown="if(event.key==='Enter')confirmUsername()">
+    <button class="btn btn-primary" onclick="confirmUsername()">Continue</button>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;
+const WS_URL = API.replace(/^http/, 'ws');
+const STORAGE_KEY = 'devhut-pastebin-username';
+
+let username = null;
+let pastes = [];
+let ws = null;
+
+// ── Init ──
+function init() {
+  username = localStorage.getItem(STORAGE_KEY);
+  if (username) {
+    showApp();
+    fetchPastes();
+    connectWS();
+  }
+}
+
+function showApp() {
+  document.getElementById('usernameOverlay').style.display = 'none';
+  document.getElementById('composeBox').style.display = 'block';
+  document.getElementById('userInfo').style.display = 'block';
+  document.getElementById('displayName').textContent = username;
+}
+
+function confirmUsername() {
+  const input = document.getElementById('usernameInput');
+  const val = input.value.trim();
+  if (!val) { input.focus(); return; }
+  username = val;
+  localStorage.setItem(STORAGE_KEY, username);
+  showApp();
+  fetchPastes();
+  connectWS();
+}
+
+function changeUsername() {
+  localStorage.removeItem(STORAGE_KEY);
+  username = null;
+  document.getElementById('usernameOverlay').style.display = 'flex';
+  document.getElementById('usernameInput').value = '';
+  document.getElementById('usernameInput').focus();
+}
+
+// ── API ──
+async function fetchPastes() {
+  try {
+    const res = await fetch(API + '/api/pastes');
+    const data = await res.json();
+    pastes = data.pastes || [];
+    render();
+  } catch (err) {
+    console.error('Fetch failed:', err);
+  }
+}
+
+async function createPaste() {
+  const input = document.getElementById('pasteInput');
+  const content = input.value.trim();
+  if (!content) return;
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(API + '/api/pastes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content, username }),
+    });
+    if (res.ok) {
+      input.value = '';
+      // WebSocket will push the update, but fetch as fallback
+      if (!ws || ws.readyState !== WebSocket.OPEN) fetchPastes();
+    }
+  } catch (err) {
+    showToast('Failed to create note');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function deletePaste(id) {
+  try {
+    await fetch(API + '/api/pastes/' + id, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username }),
+    });
+    if (!ws || ws.readyState !== WebSocket.OPEN) fetchPastes();
+  } catch (err) {
+    showToast('Failed to delete');
+  }
+}
+
+function copyPaste(id) {
+  const p = pastes.find(x => x.id === id);
+  if (p) navigator.clipboard.writeText(p.content).then(() => showToast('Copied!')).catch(() => {});
+}
+
+// ── WebSocket ──
+function connectWS() {
+  try {
+    ws = new WebSocket(WS_URL);
+    ws.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'init') { pastes = msg.data; render(); }
+        else if (msg.type === 'paste:created') { pastes.push(msg.data); render(); }
+        else if (msg.type === 'paste:deleted') { pastes = pastes.filter(p => p.id !== msg.data.id); render(); }
+      } catch {}
+    };
+    ws.onclose = () => {
+      updateStatus(false);
+      setTimeout(connectWS, 3000);
+    };
+    ws.onopen = () => updateStatus(true);
+    ws.onerror = () => {};
+  } catch { setTimeout(connectWS, 3000); }
+}
+
+function updateStatus(connected) {
+  const dot = document.querySelector('.status-dot');
+  const text = document.getElementById('statusText');
+  const badge = document.getElementById('statusBadge');
+  if (connected) {
+    dot.style.background = 'var(--green)';
+    badge.style.background = 'rgba(34,197,94,0.15)';
+    badge.style.color = '#4ade80';
+    text.textContent = 'Connected';
+  } else {
+    dot.style.background = 'var(--red)';
+    badge.style.background = 'rgba(239,68,68,0.15)';
+    badge.style.color = '#f87171';
+    text.textContent = 'Reconnecting…';
+  }
+}
+
+// ── Render ──
+function render() {
+  const sorted = [...pastes].sort((a, b) => b.createdAt - a.createdAt);
+  const countEl = document.getElementById('pasteCount');
+  const listEl = document.getElementById('pasteList');
+
+  countEl.textContent = sorted.length ? sorted.length + ' note' + (sorted.length !== 1 ? 's' : '') : '';
+
+  if (!sorted.length) {
+    listEl.innerHTML = '<div class="empty"><div class="empty-icon">📝</div><h2>No notes yet</h2><p>Be the first to share a note!</p></div>';
+    return;
+  }
+
+  listEl.innerHTML = sorted.map(p => {
+    const time = formatTime(p.createdAt);
+    const isOwner = p.username === username;
+    const escaped = escapeHtml(p.content);
+    return `<div class="paste">
+      <div class="paste-header">
+        <span class="paste-user">${escapeHtml(p.username)}</span>
+        <span class="paste-time">${time}</span>
+      </div>
+      <div class="paste-content">${escaped}</div>
+      <div class="paste-actions">
+        <button class="btn-sm btn-copy" onclick="copyPaste('${p.id}')">Copy</button>
+        ${isOwner ? `<button class="btn-sm btn-delete" onclick="deletePaste('${p.id}')">Delete</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function formatTime(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  const diff = now - d;
+  if (diff < 60000) return 'Just now';
+  if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+  if (diff < 604800000) return Math.floor(diff / 86400000) + 'd ago';
+  return d.toLocaleDateString();
+}
+
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// Ctrl/Cmd+Enter to submit
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    const input = document.getElementById('pasteInput');
+    if (document.activeElement === input && input.value.trim()) createPaste();
+  }
+});
+
+init();
+</script>
+</body>
+</html>

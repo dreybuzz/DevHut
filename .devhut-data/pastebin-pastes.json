@@ -1,0 +1,26 @@
+[
+  {
+    "id": "93a9afc9-feef-433d-b005-bea66e50e1c7",
+    "content": "Test",
+    "username": "damilare",
+    "createdAt": 1770780399317
+  },
+  {
+    "id": "9fed4ddc-1d70-400f-9a82-bedb75b07aed",
+    "content": "Hello World",
+    "username": "Dammy",
+    "createdAt": 1770780416919
+  },
+  {
+    "id": "10e71f99-f983-49de-afff-db30f5884489",
+    "content": "😎",
+    "username": "zeus",
+    "createdAt": 1770781639653
+  },
+  {
+    "id": "63a2f24e-a54c-4aa5-84c5-9a57f275bd6a",
+    "content": "Test123",
+    "username": "Dammy",
+    "createdAt": 1770806164448
+  }
+]
